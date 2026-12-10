@@ -249,6 +249,9 @@ async function buildPdfBytesElectron(
 				layout.marginTopMm,
 			);
 		}
+		// The print canvas is cleared to transparent around the print-to-pdf call
+		// (see clearPageCanvas in electron-pdf.ts), so Chromium emits no page
+		// background and the margins need no white repair pass.
 		const stamped = await stampHeaderFooter(
 			printable,
 			settings,

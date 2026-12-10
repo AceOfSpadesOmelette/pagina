@@ -267,13 +267,49 @@
 }
 
 @media print {
+	/*
+		Leave the printed page uncoloured. Obsidian's dark theme sets
+		color-scheme: dark, and Chromium inks the printed page canvas with that dark
+		UA colour. That fill lands on Chromium's device-pixel grid, which is slightly
+		larger than the page box, so it shows as a hairline along the right and bottom
+		edges in viewers that round the page up. Transparent plus a light colour scheme
+		means no fill is emitted at all.
+
+		This is the stylesheet half of the guard; clearPageCanvas() in
+		src/electron-pdf.ts sets the same values inline with !important, which a theme
+		cannot override.
+	*/
+	html,
+	body {
+		color-scheme: light !important;
+		background: transparent !important;
+		background-color: transparent !important;
+		color: #222222 !important;
+		--background-primary: #ffffff;
+		--background-secondary: #ffffff;
+	}
+	/*
+		Obsidian's app containers paint their own background, so clearing html and
+		body alone can leave a framed canvas. Clear every container that can own it.
+	*/
+	body,
+	body > .app-container,
+	.app-container,
+	.workspace,
+	.workspace-split,
+	.workspace-leaf,
+	.workspace-leaf-content,
+	.view-content {
+		background: transparent !important;
+		background-color: transparent !important;
+	}
 	.print.pagina-print {
 		visibility: visible;
 		position: static;
 		left: auto;
 		top: auto;
 		z-index: auto;
-		background: #ffffff;
+		background: transparent !important;
 		color: #222222;
 		/* Keep in sync with LIGHT_PRINT_SURFACE_VARS in src/print-styles.ts */
 		--background-primary: #ffffff;
@@ -552,6 +588,10 @@
 img.__canvas__ {
 	height: auto;
 }
+/* Obsidian floors every code block at 38px so the copy button fits. Pagina hides that button, and 38px is several lines at cheat-sheet size. */
+.print.pagina-print .markdown-rendered pre {
+	min-height: 0;
+}
 .print.pagina-print pre[data-pagina-code-lang="1"] {
 	position: relative;
 	padding-top: 1.15em;
@@ -580,8 +620,37 @@ img.__canvas__ {
 	margin: 0;
 	padding: 0;
 }
+/* Line and block spacing. Obsidian's --p-spacing is a fixed 1rem (16px), so a
+   smaller body size turns it into more than one em and double-spaces paragraphs,
+   lists, headings, and tables. Scale the gap to the text size instead. */
+.print.pagina-print:not(.pagina-cheat-sheet) .markdown-preview-view {
+	line-height: var(--pagina-line-spacing, 1);
+	--p-spacing: calc(var(--pagina-body-font-size, 1em) * var(--pagina-block-spacing, 1));
+}
+.print.pagina-print:not(.pagina-cheat-sheet) .markdown-preview-view :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, th, td) {
+	line-height: var(--pagina-line-spacing, 1);
+}
+/* Drop Obsidian's --p-spacing on each list item so consecutive bullets and
+   numbers pack by Line height. The list as a whole and paragraphs keep Block spacing. */
+.print.pagina-print:not(.pagina-cheat-sheet) .markdown-preview-view :is(ul, ol) > li {
+	margin-block-start: 0;
+	margin-block-end: 0;
+}
+/* Nested lists also carry --p-spacing; zero them so parent lines, sub-points,
+   and the gap between major items share the same Line height rhythm. */
+.print.pagina-print:not(.pagina-cheat-sheet) .markdown-preview-view li > :is(ul, ol) {
+	margin-block-start: 0;
+	margin-block-end: 0;
+}
 .print.pagina-print.pagina-body-font .markdown-preview-view {
 	font-size: var(--pagina-body-font-size);
+}
+/* Obsidian sizes th/td from --table-text-size (--font-preferred-size, 16px), so cells
+   ignore the body font size on the container. Match the body size in normal exports. */
+.print.pagina-print.pagina-body-font:not(.pagina-cheat-sheet) .markdown-preview-view :is(th, td) {
+	font-size: var(--pagina-body-font-size);
+	/* Obsidian pads cells with fixed 4px 8px, which double-spaces rows at a small body. */
+	padding: calc(var(--pagina-body-font-size) * 0.25) calc(var(--pagina-body-font-size) * 0.5);
 }
 
 /* Exam cheat sheet. Keep in sync with CHEAT_SHEET_CSS in src/print-styles.ts. */
@@ -616,6 +685,12 @@ img.__canvas__ {
 .print.pagina-print.pagina-cheat-sheet pre {
 	margin-top: 0.6mm;
 	margin-bottom: 0.6mm;
+	/* Obsidian pads pre with a fixed 12px 16px. Scale it to the sheet font. */
+	padding: 0.3em 0.5em;
+}
+/* The shorthand above follows the shared language-label rule and would reset its top row. */
+.print.pagina-print.pagina-cheat-sheet pre[data-pagina-code-lang="1"] {
+	padding-top: 1.15em;
 }
 .print.pagina-print.pagina-cheat-sheet hr {
 	margin: 0.6mm 0;

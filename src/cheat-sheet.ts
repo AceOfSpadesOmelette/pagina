@@ -1,5 +1,11 @@
 import type { CheatSheetDensity } from "./types";
-import { BODY_FONT_DEFAULT_PX, clampCheatSheetColumns, clampTextPx } from "./types";
+import {
+	BODY_FONT_DEFAULT_PX,
+	clampBlockSpacing,
+	clampCheatSheetColumns,
+	clampLineSpacing,
+	clampTextPx,
+} from "./types";
 
 export interface CheatSheetStyleInput {
 	cheatSheet?: boolean;
@@ -7,6 +13,8 @@ export interface CheatSheetStyleInput {
 	cheatSheetColumns?: number;
 	bodyFontSizePx?: number;
 	applyBodyFontSize?: boolean;
+	lineSpacing?: number;
+	blockSpacing?: number;
 	cheatSheetUniformText?: boolean;
 	landscape?: boolean;
 }
@@ -46,6 +54,12 @@ export function applyCheatSheetClasses(printEl: HTMLElement, settings: CheatShee
 		printEl.style.removeProperty("--pagina-body-font-size");
 		setClass(printEl, "pagina-body-font", false);
 	}
+	// Drive the note's line height and the gap between blocks (see PRINT_CSS).
+	printEl.style.setProperty("--pagina-line-spacing", String(clampLineSpacing(settings.lineSpacing)));
+	printEl.style.setProperty(
+		"--pagina-block-spacing",
+		String(clampBlockSpacing(settings.blockSpacing)),
+	);
 }
 
 /** Compact cheat sheets hide a paragraph that is only a line break. Text with a soft break stays. */

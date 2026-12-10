@@ -53,6 +53,18 @@ export const BODY_FONT_DEFAULT_PX = 11;
 export const SLOT_FONT_DEFAULT_PT = (SLOT_FONT_DEFAULT_PX * 72) / 96;
 export const CHEAT_SHEET_COLUMNS_DEFAULT = 3;
 
+/** Note body line height. 1 is single spacing (the default); 1.5 matches Obsidian's reading view. */
+export const LINE_SPACING_MIN = 1;
+export const LINE_SPACING_MAX = 2.5;
+export const LINE_SPACING_DEFAULT = 1;
+/**
+ * Gap between paragraphs, list items, and tables, as a multiple of the body text
+ * size. 1 keeps Obsidian's proportion at any size; smaller packs the export.
+ */
+export const BLOCK_SPACING_MIN = 0;
+export const BLOCK_SPACING_MAX = 3;
+export const BLOCK_SPACING_DEFAULT = 1;
+
 /** Two, three, or four columns in either orientation. */
 export function cheatSheetColumnBounds(): { min: number; max: number } {
 	return { min: 2, max: 4 };
@@ -102,6 +114,10 @@ export interface PaginaSettings {
 	bodyFontSizePx: number;
 	/** False until the body size is edited, so a normal export keeps the note's own font. */
 	applyBodyFontSize: boolean;
+	/** Line height factor of the note body. */
+	lineSpacing: number;
+	/** Gap between blocks, as a multiple of the body text size. */
+	blockSpacing: number;
 	/** Headings use the body size. They stay bold. */
 	cheatSheetUniformText: boolean;
 	displayHeader: boolean;
@@ -148,6 +164,8 @@ export const DEFAULT_SETTINGS: PaginaSettings = {
 	cheatSheetColumns: CHEAT_SHEET_COLUMNS_DEFAULT,
 	bodyFontSizePx: BODY_FONT_DEFAULT_PX,
 	applyBodyFontSize: false,
+	lineSpacing: LINE_SPACING_DEFAULT,
+	blockSpacing: BLOCK_SPACING_DEFAULT,
 	cheatSheetUniformText: true,
 	displayHeader: false,
 	header: {
@@ -221,6 +239,8 @@ export function normalizeSettings(raw: unknown): PaginaSettings {
 		cheatSheetColumns: clampCheatSheetColumns(data.cheatSheetColumns),
 		bodyFontSizePx: migratedTextPx(data.bodyFontSizePx, legacyCheatPt, BODY_FONT_DEFAULT_PX),
 		applyBodyFontSize: data.applyBodyFontSize === true,
+		lineSpacing: clampLineSpacing(data.lineSpacing ?? DEFAULT_SETTINGS.lineSpacing),
+		blockSpacing: clampBlockSpacing(data.blockSpacing ?? DEFAULT_SETTINGS.blockSpacing),
 		cheatSheetUniformText: data.cheatSheetUniformText ?? DEFAULT_SETTINGS.cheatSheetUniformText,
 		sectionHeadingLevel: (["1", "2", "3", "4", "5", "6"].includes(String(data.sectionHeadingLevel))
 			? String(data.sectionHeadingLevel)
@@ -282,6 +302,27 @@ export function migratedTextPx(px: unknown, legacyPt: unknown, fallback: number)
 	if (px != null && px !== "") return clampTextPx(px, fallback);
 	if (legacyPt != null && legacyPt !== "") return clampTextPx(ptToPx(Number(legacyPt)), fallback);
 	return fallback;
+}
+
+function clampSpacing(value: unknown, fallback: number, min: number, max: number): number {
+	const parsed =
+		typeof value === "number"
+			? value
+			: typeof value === "string" && value.trim() !== ""
+				? Number(value)
+				: Number.NaN;
+	if (!Number.isFinite(parsed)) return fallback;
+	return clamp(Math.round(parsed * 100) / 100, min, max);
+}
+
+/** Note body line height, from 1 (single spacing) to 2.5. */
+export function clampLineSpacing(value: unknown): number {
+	return clampSpacing(value, LINE_SPACING_DEFAULT, LINE_SPACING_MIN, LINE_SPACING_MAX);
+}
+
+/** Block gap as a multiple of the body text size, from 0 to 3. */
+export function clampBlockSpacing(value: unknown): number {
+	return clampSpacing(value, BLOCK_SPACING_DEFAULT, BLOCK_SPACING_MIN, BLOCK_SPACING_MAX);
 }
 
 /** Default millimetres between header or footer text and its rule. */

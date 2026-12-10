@@ -8,7 +8,23 @@ import {
 	downloadSettingsJson,
 	parseSettingsJson,
 } from "./settings-io";
-import { cheatSheetColumnBounds, clampCheatSheetColumns, clampRuleGapMm, clampTextPx, clampTitleGapMm, DATETIME_FORMATS, type DatetimeFormat, type HeaderFooterSlots, type PaginaSettings, TEXT_PX_MAX, TEXT_PX_MIN, TEXT_SIZE_DESC } from "./types";
+import {
+	cheatSheetColumnBounds,
+	clampCheatSheetColumns,
+	clampLineSpacing,
+	clampRuleGapMm,
+	clampTextPx,
+	clampTitleGapMm,
+	DATETIME_FORMATS,
+	LINE_SPACING_MAX,
+	LINE_SPACING_MIN,
+	type DatetimeFormat,
+	type HeaderFooterSlots,
+	type PaginaSettings,
+	TEXT_PX_MAX,
+	TEXT_PX_MIN,
+	TEXT_SIZE_DESC,
+} from "./types";
 import { VARIABLE_HINT } from "./variables";
 
 export interface NoteTitleField {
@@ -111,6 +127,23 @@ export function renderPaginaSettings(
 				if (value.trim() === "" || !Number.isFinite(Number(value))) return;
 				settings.bodyFontSizePx = clampTextPx(value, settings.bodyFontSizePx);
 				settings.applyBodyFontSize = true;
+				notify();
+			});
+		});
+
+	new Setting(container)
+		.setName("Line height")
+		.setDesc(
+			"Multiple of the font size between lines. Minimum and default are 1. Cheat sheets keep their own packing. Paragraph gaps use Block spacing.",
+		)
+		.addText((text) => {
+			text.inputEl.type = "number";
+			text.inputEl.min = String(LINE_SPACING_MIN);
+			text.inputEl.max = String(LINE_SPACING_MAX);
+			text.inputEl.step = "0.05";
+			text.setValue(String(settings.lineSpacing)).onChange((value) => {
+				if (value.trim() === "" || !Number.isFinite(Number(value))) return;
+				settings.lineSpacing = clampLineSpacing(value);
 				notify();
 			});
 		});

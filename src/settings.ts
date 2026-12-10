@@ -11,12 +11,18 @@ import { layoutWarning, MARGIN_OPTIONS, PAGE_SIZE_OPTIONS } from "./page-presets
 import { isPhoneSession } from "./session";
 import { applyImportedSettings, downloadSettingsJson, parseSettingsJson } from "./settings-io";
 import {
+	BLOCK_SPACING_MAX,
+	BLOCK_SPACING_MIN,
 	cheatSheetColumnChoices,
+	clampBlockSpacing,
 	clampCheatSheetColumns,
+	clampLineSpacing,
 	clampTextPx,
 	clampRuleGapMm,
 	clampTitleGapMm,
 	DATETIME_FORMATS,
+	LINE_SPACING_MAX,
+	LINE_SPACING_MIN,
 	type DatetimeFormat,
 	type HeaderFooterSlots,
 	type MaxHeadingLevel,
@@ -118,6 +124,16 @@ export class PaginaSettingTab extends PluginSettingTab {
 			await this.plugin.saveSettings();
 			return;
 		}
+		if (key === "lineSpacing") {
+			settings.lineSpacing = clampLineSpacing(value);
+			await this.plugin.saveSettings();
+			return;
+		}
+		if (key === "blockSpacing") {
+			settings.blockSpacing = clampBlockSpacing(value);
+			await this.plugin.saveSettings();
+			return;
+		}
 		if (key === "noteTitleGapMm") {
 			settings.noteTitleGapMm = clampTitleGapMm(value);
 			await this.plugin.saveSettings();
@@ -203,6 +219,28 @@ export class PaginaSettingTab extends PluginSettingTab {
 							min: TEXT_PX_MIN,
 							max: TEXT_PX_MAX,
 							step: 1,
+						},
+					},
+					{
+						name: "Line height",
+						desc: "Multiple of the font size between lines. Minimum and default are 1. Cheat sheets keep their own packing. Paragraph gaps use Block spacing.",
+						control: {
+							type: "number",
+							key: "lineSpacing",
+							min: LINE_SPACING_MIN,
+							max: LINE_SPACING_MAX,
+							step: 0.05,
+						},
+					},
+					{
+						name: "Block spacing",
+						desc: "Gap between paragraphs, list items, and tables, as a multiple of the body text size. 1 matches Obsidian's proportions at any size; lower it for a denser export.",
+						control: {
+							type: "number",
+							key: "blockSpacing",
+							min: BLOCK_SPACING_MIN,
+							max: BLOCK_SPACING_MAX,
+							step: 0.05,
 						},
 					},
 					{

@@ -18,7 +18,19 @@ import {
 } from "../src/print-styles";
 import { applyH1StyleClasses, dropBlankLineBeforeTables, labelCodeBlockLanguages, separateHeadingBodies } from "../src/render";
 import { isPhoneSession } from "../src/session";
-import { DEFAULT_SETTINGS, clampCheatSheetColumns, normalizeSettings } from "../src/types";
+import {
+	BLOCK_SPACING_DEFAULT,
+	BLOCK_SPACING_MAX,
+	BLOCK_SPACING_MIN,
+	clampBlockSpacing,
+	clampCheatSheetColumns,
+	clampLineSpacing,
+	DEFAULT_SETTINGS,
+	LINE_SPACING_DEFAULT,
+	LINE_SPACING_MAX,
+	LINE_SPACING_MIN,
+	normalizeSettings,
+} from "../src/types";
 import { applyOrderedListStarts, orderedListStarts } from "../src/ordered-lists";
 import { formatPropertyValue, formatTimestamp, propertyRows, propertyTokenErrors, renderTemplate, resolveNoteTitle } from "../src/variables";
 
@@ -577,11 +589,25 @@ describe("exam cheat sheet", () => {
 			"--icon-size: 1em",
 			".callout-icon .svg-icon",
 			"padding: 0.2em 0.45em",
+			"padding: 0.3em 0.5em",
 		]) {
 			expect(CHEAT_SHEET_CSS).toContain(marker);
 			expect(PRINT_CSS).toContain(marker);
 			expect(css).toContain(marker);
 		}
+	});
+
+	it("drops Obsidian's 38px code-block floor in both stylesheets", () => {
+		const css = readFileSync(join(__dirname, "..", "styles.css"), "utf8");
+		const rule = ".print.pagina-print .markdown-rendered pre";
+		for (const sheet of [PRINT_CSS, css]) {
+			const at = sheet.indexOf(rule);
+			expect(at).toBeGreaterThanOrEqual(0);
+			expect(sheet.slice(at, at + 180)).toContain("min-height: 0");
+		}
+		const paddingAt = CHEAT_SHEET_CSS.indexOf("padding: 0.3em 0.5em");
+		expect(paddingAt).toBeGreaterThanOrEqual(0);
+		expect(CHEAT_SHEET_CSS.indexOf("padding-top: 1.15em", paddingAt)).toBeGreaterThan(paddingAt);
 	});
 
 	it("applies cheat sheet classes and skips h1 page breaks", () => {
@@ -1136,6 +1162,99 @@ describe("cheat sheet table fit", () => {
 			expect((widths[0] ?? 0) + (widths[1] ?? 0)).toBeCloseTo(100, 2);
 		} finally {
 			restore();
+		}
+	});
+});
+
+const SPACING_DECLARATION =
+	"--p-spacing: calc(var(--pagina-body-font-size, 1em) * var(--pagina-block-spacing, 1))";
+
+describe("spacing settings", () => {
+	it("defaults to single spacing for lines and Obsidian's block gap", () => {
+		expect(LINE_SPACING_DEFAULT).toBe(1);
+		expect(BLOCK_SPACING_DEFAULT).toBe(1);
+		expect(DEFAULT_SETTINGS.lineSpacing).toBe(LINE_SPACING_DEFAULT);
+		expect(DEFAULT_SETTINGS.blockSpacing).toBe(BLOCK_SPACING_DEFAULT);
+	});
+
+	it("clamps line spacing to 1..2.5", () => {
+		expect(clampLineSpacing(0.2)).toBe(LINE_SPACING_MIN);
+		expect(clampLineSpacing(9)).toBe(LINE_SPACING_MAX);
+		expect(clampLineSpacing("1.35")).toBe(1.35);
+		expect(clampLineSpacing(undefined)).toBe(LINE_SPACING_DEFAULT);
+	});
+
+	it("clamps block spacing to 0..3", () => {
+		expect(clampBlockSpacing(-2)).toBe(BLOCK_SPACING_MIN);
+		expect(clampBlockSpacing(10)).toBe(BLOCK_SPACING_MAX);
+		expect(clampBlockSpacing("0.8")).toBe(0.8);
+		expect(clampBlockSpacing(undefined)).toBe(BLOCK_SPACING_DEFAULT);
+	});
+
+	it("normalizes saved settings and replaces bad values", () => {
+		const settings = normalizeSettings({ lineSpacing: 1.35, blockSpacing: 0.75 });
+		expect(settings.lineSpacing).toBe(1.35);
+		expect(settings.blockSpacing).toBe(0.75);
+
+		const repaired = normalizeSettings({ lineSpacing: "wide", blockSpacing: 99 });
+		expect(repaired.lineSpacing).toBe(LINE_SPACING_DEFAULT);
+		expect(repaired.blockSpacing).toBe(BLOCK_SPACING_MAX);
+	});
+
+	it("publishes both factors on the export host", () => {
+		const host = document.createElement("div");
+		applyCheatSheetClasses(host, { lineSpacing: 1.35, blockSpacing: 0.8 });
+		expect(host.style.getPropertyValue("--pagina-line-spacing")).toBe("1.35");
+		expect(host.style.getPropertyValue("--pagina-block-spacing")).toBe("0.8");
+
+		applyCheatSheetClasses(host, { lineSpacing: 9, blockSpacing: -1 });
+		expect(host.style.getPropertyValue("--pagina-line-spacing")).toBe(String(LINE_SPACING_MAX));
+		expect(host.style.getPropertyValue("--pagina-block-spacing")).toBe(String(BLOCK_SPACING_MIN));
+	});
+
+	it("scales the block gap to the body size in the injected print styles", () => {
+		expect(PRINT_CSS).toContain(SPACING_DECLARATION);
+		expect(PRINT_CSS).toContain("line-height: var(--pagina-line-spacing, 1)");
+		expect(PRINT_CSS).toContain(
+			".print.pagina-print:not(.pagina-cheat-sheet) .markdown-preview-view :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, th, td)",
+		);
+		expect(PRINT_CSS).toContain(
+			".print.pagina-print:not(.pagina-cheat-sheet) .markdown-preview-view :is(ul, ol) > li",
+		);
+		expect(PRINT_CSS).toContain(
+			".print.pagina-print:not(.pagina-cheat-sheet) .markdown-preview-view li > :is(ul, ol)",
+		);
+		expect(PRINT_CSS).toContain("margin-block-start: 0");
+		expect(PRINT_CSS).toContain("margin-block-end: 0");
+	});
+
+	it("mirrors the spacing and uncoloured-canvas rules in styles.css", () => {
+		const css = readFileSync(join(__dirname, "..", "styles.css"), "utf8");
+		expect(css).toContain(SPACING_DECLARATION);
+		expect(css).toContain("line-height: var(--pagina-line-spacing, 1)");
+		expect(css).toContain(
+			".print.pagina-print:not(.pagina-cheat-sheet) .markdown-preview-view :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, th, td)",
+		);
+		expect(css).toContain(
+			".print.pagina-print:not(.pagina-cheat-sheet) .markdown-preview-view :is(ul, ol) > li",
+		);
+		expect(css).toContain(
+			".print.pagina-print:not(.pagina-cheat-sheet) .markdown-preview-view li > :is(ul, ol)",
+		);
+		expect(css).toContain("margin-block-start: 0");
+		expect(css).toContain("margin-block-end: 0");
+		expect(css).toContain(".app-container");
+		expect(PRINT_CSS).toContain(".app-container");
+	});
+
+	it("leaves the printed page uncoloured in both CSS mirrors", () => {
+		const css = readFileSync(join(__dirname, "..", "styles.css"), "utf8");
+		for (const sheet of [css, PRINT_CSS]) {
+			expect(sheet).toContain("background: transparent !important");
+			expect(sheet).toContain("background-color: transparent !important");
+			// A white canvas fill is what overhangs the page box and draws the hairline.
+			expect(sheet).not.toContain("background: #ffffff !important");
+			expect(sheet).not.toContain("background-color: #ffffff !important");
 		}
 	});
 });

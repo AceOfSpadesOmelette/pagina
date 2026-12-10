@@ -27,6 +27,10 @@ declare module "electron" {
 				showSaveDialog: (opts: Record<string, unknown>) => Promise<{ canceled: boolean; filePath?: string }>;
 			};
 			shell?: { openPath: (filePath: string) => Promise<string> };
+			getCurrentWindow?: () => {
+				getBackgroundColor?: () => string;
+				setBackgroundColor?: (color: string) => void;
+			};
 		};
 		shell?: { openPath: (filePath: string) => Promise<string> };
 	}

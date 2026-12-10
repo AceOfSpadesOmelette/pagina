@@ -889,6 +889,10 @@ export interface RenderNoteOptions {
 	cheatSheetColumns?: number;
 	bodyFontSizePx?: number;
 	applyBodyFontSize?: boolean;
+	/** Line height factor of the note body. */
+	lineSpacing?: number;
+	/** Gap between blocks, as a multiple of the body text size. */
+	blockSpacing?: number;
 	cheatSheetUniformText?: boolean;
 	landscape?: boolean;
 	/** html2canvas fallback: inline images and attach a sanitized stylesheet. */
@@ -919,6 +923,8 @@ export function renderFlagsFromSettings(settings: PaginaSettings): Pick<
 	| "cheatSheetColumns"
 	| "bodyFontSizePx"
 	| "applyBodyFontSize"
+	| "lineSpacing"
+	| "blockSpacing"
 	| "cheatSheetUniformText"
 	| "landscape"
 	| "linkTocEntries"
@@ -937,6 +943,8 @@ export function renderFlagsFromSettings(settings: PaginaSettings): Pick<
 		cheatSheetColumns: settings.cheatSheetColumns,
 		bodyFontSizePx: settings.bodyFontSizePx,
 		applyBodyFontSize: settings.applyBodyFontSize,
+		lineSpacing: settings.lineSpacing,
+		blockSpacing: settings.blockSpacing,
 		cheatSheetUniformText: settings.cheatSheetUniformText,
 		landscape: settings.landscape,
 		linkTocEntries: settings.linkTocEntries,
@@ -959,6 +967,8 @@ export function applyH1StyleClasses(
 		| "cheatSheetColumns"
 		| "bodyFontSizePx"
 		| "applyBodyFontSize"
+		| "lineSpacing"
+		| "blockSpacing"
 		| "cheatSheetUniformText"
 		| "landscape"
 	>,

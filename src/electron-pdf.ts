@@ -383,6 +383,110 @@ class PrintMutex {
 
 const printMutex = new PrintMutex();
 
+const CANVAS_PROPS = ["background-color", "background-image"] as const;
+
+interface SavedCanvasProp {
+	prop: string;
+	value: string;
+	priority: string;
+}
+
+interface SavedCanvasStyle {
+	el: HTMLElement;
+	values: SavedCanvasProp[];
+}
+
+/**
+ * Make the printed page canvas uncoloured, and return a closure that restores it.
+ *
+ * Chromium inks the page base as a rectangle on its device-pixel grid. That grid does
+ * not divide the page box exactly, so the fill reaches a fraction of a point past the
+ * MediaBox and any viewer that rounds the page up draws the sliver as a hairline of
+ * the colour along the right and bottom edges.
+ *
+ * A print stylesheet cannot be relied on to stop it: a later rule of equal
+ * specificity, a theme's own `!important` background, or an enabled CSS snippet wins.
+ * Inline `!important` beats every stylesheet, so the canvas is cleared here for the
+ * duration of one print and then put back exactly as it was.
+ */
+export function clearPageCanvas(printEl: HTMLElement): () => void {
+	const doc = printEl.ownerDocument;
+	const root = doc.documentElement;
+	const body = doc.body;
+	const plans: { el: HTMLElement; props: readonly string[] }[] = [];
+	if (root) plans.push({ el: root, props: [...CANVAS_PROPS, "color-scheme"] });
+	if (body) plans.push({ el: body, props: [...CANVAS_PROPS, "color-scheme"] });
+	plans.push({ el: printEl, props: CANVAS_PROPS });
+	/*
+		The note container paints the page plate as well. A theme or a CSS snippet often
+		forces it white with `!important`, which is what a white note box in the PDF is.
+	*/
+	printEl.querySelectorAll<HTMLElement>(".markdown-preview-view").forEach((el) => {
+		plans.push({ el, props: CANVAS_PROPS });
+	});
+
+	const saved: SavedCanvasStyle[] = plans.map(({ el, props }) => ({
+		el,
+		values: props.map((prop) => ({
+			prop,
+			value: el.style.getPropertyValue(prop),
+			priority: el.style.getPropertyPriority(prop),
+		})),
+	}));
+
+	for (const { el, props } of plans) {
+		for (const prop of props) {
+			const value =
+				prop === "background-image" ? "none" : prop === "color-scheme" ? "light" : "transparent";
+			el.style.setProperty(prop, value, "important");
+		}
+	}
+
+	return () => {
+		for (const { el, values } of saved) {
+			for (const { prop, value, priority } of values) {
+				if (value) el.style.setProperty(prop, value, priority);
+				else el.style.removeProperty(prop);
+			}
+		}
+	};
+}
+
+/**
+ * Make the window behind the page uncoloured, and return a closure that restores it.
+ *
+ * Electron paints `printToPDF`'s page base with the BrowserWindow background colour,
+ * not with the document's canvas, so a dark Obsidian window leaves a full-page dark
+ * rectangle underneath the note even when `html`, `body`, and the print host are all
+ * transparent. Chromium then snaps that rectangle to its device-pixel grid, which is
+ * what overhangs the page box by a fraction of a point.
+ *
+ * Nothing in CSS can reach the window colour, so it is cleared through the Electron
+ * remote for the duration of the print. If the colour cannot be read back it is left
+ * alone, so a failed export can never strip the app's window background for good.
+ */
+export function clearPrintWindowBackground(): () => void {
+	try {
+		const win = electron.remote?.getCurrentWindow?.();
+		const setColor = win?.setBackgroundColor;
+		const getColor = win?.getBackgroundColor;
+		if (!win || typeof setColor !== "function" || typeof getColor !== "function") {
+			return () => {};
+		}
+		const previous = getColor.call(win);
+		setColor.call(win, "#00000000");
+		return () => {
+			try {
+				setColor.call(win, previous);
+			} catch {
+				// The export already finished; a stuck window colour is not worth throwing.
+			}
+		};
+	} catch {
+		return () => {};
+	}
+}
+
 /**
  * Print a `.print` element with Obsidian's built-in print-to-pdf IPC.
  * Chromium writes the PDF to `filepath`; this reads those bytes back.
@@ -397,10 +501,11 @@ export async function printElementToPdf(
 		const ipc = getIpc(printEl);
 		const previousTitle = document.title;
 		printEl.addClass("pagina-print-shown");
+		const restoreCanvas = clearPageCanvas(printEl);
+		const restoreWindow = clearPrintWindowBackground();
 		document.title = title;
-		await sleep(200);
-
 		try {
+			await sleep(200);
 			restampOrderedLists(printEl);
 			await new Promise<void>((resolve, reject) => {
 				const timer = window.setTimeout(() => reject(new Error("print-to-pdf timed out")), 60000);
@@ -424,6 +529,8 @@ export async function printElementToPdf(
 			return bytes;
 		} finally {
 			void fs.unlink(filepath).catch(() => undefined);
+			restoreCanvas();
+			restoreWindow();
 			printEl.removeClass("pagina-print-shown");
 			document.title = previousTitle;
 		}
