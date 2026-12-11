@@ -311,6 +311,34 @@ ${LIGHT_PRINT_SURFACE_CSS}
 .print.pagina-print .markdown-rendered pre {
   min-height: 0;
 }
+/* Inline code padding paints outside the line box and covers the line above. Match the body size so the monospace sits on the same baseline. */
+.print.pagina-print :not(pre) > code {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font-size: 1em;
+  line-height: inherit;
+  vertical-align: baseline;
+}
+/* MathJax and KaTeX draw roots and fractions with a border. Chromium rounds that up to 1px, which is several times the glyph stroke at cheat-sheet size. */
+.print.pagina-print mjx-sqrt > mjx-box,
+.print.pagina-print mjx-line,
+.print.pagina-print .katex .frac-line,
+.print.pagina-print .katex .sqrt-line {
+  border-top-width: 0;
+  border-bottom-width: 0;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-size: 100% max(0.06em, 0.5px);
+  background-position: top left;
+}
+.print.pagina-print mjx-line,
+.print.pagina-print .katex .frac-line,
+.print.pagina-print .katex .sqrt-line {
+  min-height: 0;
+  height: max(0.06em, 0.5px);
+}
 .print.pagina-print pre[data-pagina-code-lang="1"] {
   position: relative;
   padding-top: 1.15em;

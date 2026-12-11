@@ -610,6 +610,26 @@ describe("exam cheat sheet", () => {
 		expect(CHEAT_SHEET_CSS.indexOf("padding-top: 1.15em", paddingAt)).toBeGreaterThan(paddingAt);
 	});
 
+	it("keeps inline code on the body baseline and thins math rules", () => {
+		const css = readFileSync(join(__dirname, "..", "styles.css"), "utf8");
+		const inline = ".print.pagina-print :not(pre) > code";
+		for (const sheet of [PRINT_CSS, css]) {
+			const at = sheet.indexOf(inline);
+			expect(at).toBeGreaterThanOrEqual(0);
+			const block = sheet.slice(at, at + 220);
+			expect(block).toContain("background: transparent");
+			expect(block).toContain("padding: 0");
+			expect(block).toContain("font-size: 1em");
+			expect(block).toContain("vertical-align: baseline");
+			expect(sheet).toContain(".print.pagina-print mjx-line");
+			expect(sheet).toContain(".print.pagina-print .katex .frac-line");
+			expect(sheet).toContain(".print.pagina-print .katex .sqrt-line");
+			expect(sheet).toContain("background-size: 100% max(0.06em, 0.5px)");
+			expect(sheet).toContain("border-bottom-width: 0");
+			expect(sheet).toContain("height: max(0.06em, 0.5px)");
+		}
+	});
+
 	it("applies cheat sheet classes and skips h1 page breaks", () => {
 		const el = document.createElement("div");
 		applyH1StyleClasses(el, {
