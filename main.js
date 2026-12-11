@@ -373,23 +373,23 @@ ${XH}
   line-height: inherit;
   vertical-align: baseline;
 }
-/* MathJax and KaTeX draw roots and fractions with a border. Chromium rounds that up to 1px, which is several times the glyph stroke at cheat-sheet size. */
+/* MathJax and KaTeX draw roots and fractions with a border that Chromium rounds up to 1px. Paint the font's own 0.06em rule instead, with no pixel floor. */
 .print.pagina-print mjx-sqrt > mjx-box,
 .print.pagina-print mjx-line,
 .print.pagina-print .katex .frac-line,
 .print.pagina-print .katex .sqrt-line {
-  border-top-width: 0;
-  border-bottom-width: 0;
+  border-top-width: 0 !important;
+  border-bottom-width: 0 !important;
+  min-height: 0 !important;
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
-  background-size: 100% max(0.06em, 0.5px);
+  background-size: 100% 0.06em;
   background-position: top left;
 }
 .print.pagina-print mjx-line,
 .print.pagina-print .katex .frac-line,
 .print.pagina-print .katex .sqrt-line {
-  min-height: 0;
-  height: max(0.06em, 0.5px);
+  height: 0.06em;
 }
 .print.pagina-print pre[data-pagina-code-lang="1"] {
   position: relative;

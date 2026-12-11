@@ -621,12 +621,14 @@ describe("exam cheat sheet", () => {
 			expect(block).toContain("padding: 0");
 			expect(block).toContain("font-size: 1em");
 			expect(block).toContain("vertical-align: baseline");
-			expect(sheet).toContain(".print.pagina-print mjx-line");
-			expect(sheet).toContain(".print.pagina-print .katex .frac-line");
-			expect(sheet).toContain(".print.pagina-print .katex .sqrt-line");
-			expect(sheet).toContain("background-size: 100% max(0.06em, 0.5px)");
-			expect(sheet).toContain("border-bottom-width: 0");
-			expect(sheet).toContain("height: max(0.06em, 0.5px)");
+			const rules = sheet.slice(sheet.indexOf(".print.pagina-print mjx-sqrt > mjx-box"));
+			expect(rules).toContain(".print.pagina-print mjx-line");
+			expect(rules).toContain(".print.pagina-print .katex .frac-line");
+			expect(rules).toContain(".print.pagina-print .katex .sqrt-line");
+			expect(rules).toContain("background-size: 100% 0.06em");
+			expect(rules).toContain("border-top-width: 0 !important");
+			expect(rules).toContain("height: 0.06em");
+			expect(rules).not.toContain("0.5px");
 		}
 	});
 
