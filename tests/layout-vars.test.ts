@@ -625,10 +625,12 @@ describe("exam cheat sheet", () => {
 			expect(rules).toContain(".print.pagina-print mjx-line");
 			expect(rules).toContain(".print.pagina-print .katex .frac-line");
 			expect(rules).toContain(".print.pagina-print .katex .sqrt-line");
-			expect(rules).toContain("background-size: 100% 0.06em");
+			expect(rules).toContain("mjx-sqrt > mjx-box::before");
+			expect(rules).toContain("mjx-line::before");
+			expect(rules).toContain("scaleY(calc(0.06em / 1px))");
 			expect(rules).toContain("border-top-width: 0 !important");
-			expect(rules).toContain("height: 0.06em");
-			expect(rules).not.toContain("0.5px");
+			expect(rules).not.toContain("background-size: 100% 0.06em");
+			expect(rules).not.toContain("max(0.06em, 0.5px)");
 		}
 	});
 

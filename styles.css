@@ -602,7 +602,7 @@ img.__canvas__ {
 	line-height: inherit;
 	vertical-align: baseline;
 }
-/* MathJax and KaTeX draw roots and fractions with a border that Chromium rounds up to 1px. Paint the font's own 0.06em rule instead, with no pixel floor. */
+/* MathJax/KaTeX borders snap to 1px; a bare 0.06em fill vanishes in print. Paint 1px and scale to rule_thickness. */
 .print.pagina-print mjx-sqrt > mjx-box,
 .print.pagina-print mjx-line,
 .print.pagina-print .katex .frac-line,
@@ -610,15 +610,42 @@ img.__canvas__ {
 	border-top-width: 0 !important;
 	border-bottom-width: 0 !important;
 	min-height: 0 !important;
-	background-image: linear-gradient(currentColor, currentColor);
-	background-repeat: no-repeat;
-	background-size: 100% 0.06em;
-	background-position: top left;
+	background-image: none;
+	position: relative;
 }
 .print.pagina-print mjx-line,
-.print.pagina-print .katex .frac-line,
-.print.pagina-print .katex .sqrt-line {
+.print.pagina-print .katex .frac-line {
 	height: 0.06em;
+}
+.print.pagina-print mjx-sqrt > mjx-box::before,
+.print.pagina-print .katex .sqrt-line::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 1px;
+	background-color: currentColor;
+	transform: scaleY(calc(0.06em / 1px));
+	transform-origin: top left;
+	pointer-events: none;
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+.print.pagina-print mjx-line::before,
+.print.pagina-print .katex .frac-line::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 50%;
+	height: 1px;
+	background-color: currentColor;
+	transform: translateY(-50%) scaleY(calc(0.06em / 1px));
+	transform-origin: center;
+	pointer-events: none;
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
 }
 .print.pagina-print pre[data-pagina-code-lang="1"] {
 	position: relative;
